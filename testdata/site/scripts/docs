@@ -21,4 +21,5 @@ while (at := text.find("{", at)) >= 0:
 ')"
 [[ -n "$kit" ]] || { echo "docs-site doesn't import github.com/garthdw/docs-kit" >&2; exit 1; }
 
-exec "$kit/scripts/docs-kit" "$@"
+# Go's module cache drops the executable bit.
+exec bash "$kit/scripts/docs-kit" "$@"
