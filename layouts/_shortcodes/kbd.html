@@ -1,0 +1,11 @@
+{{- /* A key combination, shown as macOS writes it on a Mac and as written elsewhere: `{{< kbd "Alt+Space" >}}` shows ⌥Space or Alt+Space. `Mod` is ⌘ on a Mac and Ctrl elsewhere. A second argument gives the Mac form outright, for bindings that differ by more than their modifiers. The page carries both, and `head-end.html` marks a Mac so the stylesheet hides the other. */ -}}
+{{- $keys := split (.Get 0) "+" -}}
+{{- $symbols := dict "ctrl" "⌃" "control" "⌃" "alt" "⌥" "option" "⌥" "shift" "⇧" "cmd" "⌘" "command" "⌘" "mod" "⌘" -}}
+{{- $mac := slice -}}
+{{- $other := slice -}}
+{{- range $keys -}}
+  {{- $mac = $mac | append (index $symbols (lower .) | default .) -}}
+  {{- $other = $other | append (cond (eq (lower .) "mod") "Ctrl" .) -}}
+{{- end -}}
+<kbd data-os="mac">{{ .Get 1 | default (delimit $mac "") }}</kbd><kbd data-os="other">{{ delimit $other "+" }}</kbd>
+{{- /* Drop trailing newlines */ -}}
