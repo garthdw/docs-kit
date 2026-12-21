@@ -20,6 +20,12 @@
   display: none;
 }
 
+/* The `kbd` shortcode writes each binding twice; `head-end.html` marks a Mac before the page paints. */
+html.docs-kit-mac kbd[data-os="other"],
+html:not(.docs-kit-mac) kbd[data-os="mac"] {
+  display: none;
+}
+
 /* Mermaid's theme variables cover colours but not shapes. Its styles are scoped by the diagram's id, so these need `!important`. */
 .mermaid .node rect {
   rx: 6px !important;

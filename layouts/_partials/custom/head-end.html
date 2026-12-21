@@ -1,6 +1,12 @@
 {{- /* After Hextra's stylesheet, which bundles the site's own `css/custom.css`, so the accent here overrides Hextra's blue. */ -}}
 {{- $styles := resources.Get "css/docs-kit.css" | resources.ExecuteAsTemplate "css/docs-kit.css" . | minify | fingerprint -}}
 <link href="{{ $styles.RelPermalink }}" rel="stylesheet" integrity="{{ $styles.Data.Integrity }}" />
+{{- /* Runs in the head, before the body paints, so the `kbd` shortcode never flashes the other platform's keys. Hextra's search box tells a Mac by the same test, so its shortcut hint agrees. */ -}}
+<script>
+  if (/iPad|iPhone|Macintosh/.test(navigator.userAgent)) {
+    document.documentElement.classList.add("docs-kit-mac");
+  }
+</script>
 {{- /* Hextra initialises Mermaid with its stock `default` or `dark` theme. This recolours diagrams to match the site by swapping in the `base` theme on each initialise. Listeners in the head run before Hextra's, which sits at the end of the body. */ -}}
 <script>
   document.addEventListener("DOMContentLoaded", () => {
