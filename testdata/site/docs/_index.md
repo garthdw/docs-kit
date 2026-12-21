@@ -8,3 +8,5 @@ weight: 0
 # Fixture
 
 This site exercises the kit: see [the guide](guide.md#a-diagram) for a diagram.
+
+![A dot, from a page in the top folder](screenshots/dot.png)
