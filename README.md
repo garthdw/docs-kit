@@ -4,8 +4,8 @@ The docs site, checks and publishing workflow shared by garthdw's repos. A repo 
 
 The kit provides:
 
-- A [Hugo](https://gohugo.io) module on the [Hextra](https://imfing.github.io/hextra/) theme. Relative `.md` links become page links, and the build fails on a missing page or heading. The table of contents and the previous and next links follow the sidebar. Mermaid diagrams and the primary colour scale take the site's accent.
-- `scripts/docs-kit`, which lints `docs/` with [Vale](https://vale.sh), checks relative links and Mermaid diagrams, and builds the site.
+- A [Hugo](https://gohugo.io) module on the [Hextra](https://imfing.github.io/hextra/) theme. Relative `.md` links become page links, and the build fails on a missing page or heading. Relative image paths resolve from the Markdown file's folder, as on GitHub. The table of contents and the previous and next links follow the sidebar. Mermaid diagrams and the primary colour scale take the site's accent.
+- `scripts/docs-kit`, which lints `docs/` with [Vale](https://vale.sh), checks relative links and Mermaid diagrams, builds the site, and checks that its images resolve.
 - The Vale styles: Google's, and the [DocsKit rules](#vale-rules) below.
 - A reusable GitHub workflow that checks the docs on each pull request and publishes the site to GitHub Pages on each release.
 
