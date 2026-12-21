@@ -1,0 +1,31 @@
+/* A Hugo template: the site's `params.accent` sets the hue Hextra derives its whole `--hx-color-primary-*` scale from, and diagrams read that scale too.
+{{- $accent := site.Params.accent -}}
+{{- if not $accent }}{{ errorf "docs-kit: set params.accent (hue, saturation, lightness, and optionally [params.accent.dark]) in hugo.toml" }}{{ end -}}
+{{- $dark := $accent.dark | default dict -}}
+*/
+:root {
+  --primary-hue: {{ $accent.hue }}deg;
+  --primary-saturation: {{ $accent.saturation }}%;
+  --primary-lightness: {{ $accent.lightness }}%;
+}
+
+.dark {
+  --primary-hue: {{ $dark.hue | default $accent.hue }}deg;
+  --primary-saturation: {{ $dark.saturation | default $accent.saturation }}%;
+  --primary-lightness: {{ $dark.lightness | default $accent.lightness }}%;
+}
+
+/* Each page's `#` heading repeats its title, which Hextra already shows. Pages keep the heading for GitHub. */
+.content > h1 {
+  display: none;
+}
+
+/* Mermaid's theme variables cover colours but not shapes. Its styles are scoped by the diagram's id, so these need `!important`. */
+.mermaid .node rect {
+  rx: 6px !important;
+}
+
+.mermaid .cluster rect {
+  rx: 8px !important;
+  stroke-dasharray: 4 4 !important;
+}

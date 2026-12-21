@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+# Checks a repo's docs, or previews them as a site. Run it through the repo's
+# `scripts/docs` shim, from the repo's root.
+#
+#   docs-kit check   lint docs/ with Vale, check the links in docs/, the
+#                    top-level Markdown files and the agent skills, check
+#                    Mermaid diagrams, and build the site into
+#                    target/docs-site. Fails on errors and prints warnings
+#   docs-kit serve   preview the site, rebuilding on save
+#
+# Needs vale, hugo, go and npx (`brew install vale hugo go node`).
+set -euo pipefail
+
+kit="$(cd "$(dirname "$0")/.." && pwd)"
+
+for tool in vale hugo go npx; do
+  command -v "$tool" &>/dev/null || { echo "$tool not found: brew install vale hugo go node" >&2; exit 1; }
+done
+
+case "${1:-check}" in
+  serve) exec hugo server --source docs-site --renderToMemory ;;
+  check) ;;
+  *) echo "usage: scripts/docs [check|serve]" >&2; exit 2 ;;
+esac
+
+# Vale wants every style under the repo's StylesPath, next to its vocabulary.
+# The module cache is read-only, so the copies are made writable for the next refresh.
+for style in Google DocsKit; do
+  rm -rf ".vale/styles/$style"
+  cp -R "$kit/vale/$style" ".vale/styles/$style"
+  chmod -R u+w ".vale/styles/$style"
+done
+vale docs
+
+links=(docs ./*.md)
+for skills in .claude/skills .agents/skills; do
+  # One is often a link to the other.
+  [[ -d "$skills" && ! -L "$skills" ]] && links+=("$skills")
+done
+python3 -I "$kit/scripts/check_docs_links.py" "${links[@]}"
+
+# The site's browser draws the diagrams, so the build can't catch a syntax
+# error. mermaid-cli 12 renders with Mermaid 12, as the kit's hugo.toml pins.
+# grep finds no page when no doc has a diagram, which pipefail would treat as a failure.
+mkdir -p target/mermaid
+{ grep -rl --include='*.md' '^```mermaid' docs || true; } | while read -r page; do
+  npx --yes @mermaid-js/mermaid-cli@12.2.0 -q -i "$page" -o target/mermaid/page.md ||
+    { echo "$page: a Mermaid diagram doesn't parse" >&2; exit 1; }
+done
+
+hugo build --quiet --source docs-site --destination ../target/docs-site --cleanDestinationDir

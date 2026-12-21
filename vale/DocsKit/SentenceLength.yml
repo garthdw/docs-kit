@@ -1,0 +1,7 @@
+extends: occurrence
+message: "Try to keep sentences under 30 words: split this one or use a list."
+link: https://github.com/garthdw/docs-kit#sentences
+level: warning
+scope: sentence
+max: 30
+token: \b(\w+)\b

@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# Check the docs, or preview them as a site, with the docs-kit that
+# docs-site/go.mod pins (https://github.com/garthdw/docs-kit).
+#
+#   scripts/docs          lint, check links and diagrams, build target/docs-site
+#   scripts/docs serve    preview the site, rebuilding on save
+#
+# To try a local docs-kit checkout, see its README's "Try a change to the kit".
+set -euo pipefail
+
+cd "$(dirname "$0")/.."
+
+# Hugo prints one JSON object per module, with the folder it resolved it to.
+kit="$(hugo config mounts --source docs-site | python3 -Ic '
+import json, sys
+text, decoder, at = sys.stdin.read(), json.JSONDecoder(), 0
+while (at := text.find("{", at)) >= 0:
+    module, at = decoder.raw_decode(text, at)
+    if module["path"] == "github.com/garthdw/docs-kit":
+        print(module["dir"])
+')"
+[[ -n "$kit" ]] || { echo "docs-site doesn't import github.com/garthdw/docs-kit" >&2; exit 1; }
+
+exec "$kit/scripts/docs-kit" "$@"

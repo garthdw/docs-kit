@@ -1,0 +1,93 @@
+name: docs
+
+# Called by each repo's own docs workflow: checks the docs on every call, and
+# publishes the site to GitHub Pages when asked to.
+on:
+  workflow_call:
+    inputs:
+      root:
+        description: The repo folder that holds docs/, docs-site/ and scripts/docs.
+        type: string
+        default: .
+      publish:
+        description: Publish the site after the check passes. Ignored for a private repository or a prerelease.
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      # GitHub Pages sites are public, even those of a private repository.
+      # A prerelease leaves the site on the latest release.
+      publish: ${{ inputs.publish && !github.event.repository.private && !github.event.release.prerelease }}
+    defaults:
+      run:
+        working-directory: ${{ inputs.root }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - working-directory: ${{ runner.temp }}
+        env:
+          HUGO_VERSION: 0.172.3
+          HUGO_SHA256: b05a8b1bb32e36b4e87e83b9f3ea26ccb1376c52385b9e9b919ddcf4832ad57f
+          VALE_VERSION: 3.31.0
+          VALE_SHA256: 78a1eb4c3ba135e90867cad31d4c3833aa14fb996a1ac1c8c15b1bdadf95c407
+        run: |
+          curl -fsSLo hugo.tar.gz "https://github.com/gohugoio/hugo/releases/download/v$HUGO_VERSION/hugo_${HUGO_VERSION}_linux-amd64.tar.gz"
+          echo "$HUGO_SHA256  hugo.tar.gz" | sha256sum --check
+          sudo tar -xzf hugo.tar.gz -C /usr/local/bin hugo
+          curl -fsSLo vale.tar.gz "https://github.com/vale-cli/vale/releases/download/v$VALE_VERSION/vale_${VALE_VERSION}_Linux_64-bit.tar.gz"
+          echo "$VALE_SHA256  vale.tar.gz" | sha256sum --check
+          sudo tar -xzf vale.tar.gz -C /usr/local/bin vale
+
+      # The caller pins this workflow by commit and docs-site/go.mod pins the
+      # kit by tag; both must name the same commit, or the site builds with
+      # one version's layouts and scripts and another's tools.
+      - if: github.repository != 'garthdw/docs-kit'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          workflow_sha="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" \
+            --jq '.referenced_workflows[] | select(.path | startswith("garthdw/docs-kit/")) | .sha')"
+          version="$(awk '$1 == "github.com/garthdw/docs-kit" { print $2 } $2 == "github.com/garthdw/docs-kit" { print $3 }' docs-site/go.mod)"
+          module_sha="$(git ls-remote https://github.com/garthdw/docs-kit "refs/tags/$version^{}" "refs/tags/$version" | head -1 | cut -f1)"
+          if [[ "$workflow_sha" != "$module_sha" ]]; then
+            echo "::error file=docs-site/go.mod::docs-kit $version is $module_sha, but the docs workflow uses $workflow_sha: bump both together"
+            exit 1
+          fi
+
+      # mermaid-cli draws in Chrome, whose sandbox needs the user namespaces that Ubuntu restricts.
+      - run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+
+      - run: scripts/docs
+
+      # Built with hugo.toml's baseURL, the site's address under docs.dewet.dev.
+      - if: inputs.publish && !github.event.repository.private && !github.event.release.prerelease
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: ${{ inputs.root }}/target/docs-site
+
+  publish:
+    needs: check
+    if: needs.check.outputs.publish == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    concurrency:
+      group: pages
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

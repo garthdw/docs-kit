@@ -1,0 +1,19 @@
+name: ci
+
+# Checks the kit by checking a small site built with this commit of it.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  fixture:
+    uses: ./.github/workflows/docs.yml
+    permissions:
+      contents: read
+      actions: read
+    with:
+      root: testdata/site
