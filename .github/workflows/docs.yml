@@ -58,7 +58,9 @@ jobs:
           workflow_sha="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" \
             --jq '.referenced_workflows[] | select(.path | startswith("garthdw/docs-kit/")) | .sha')"
           version="$(awk '$1 == "github.com/garthdw/docs-kit" { print $2 } $2 == "github.com/garthdw/docs-kit" { print $3 }' docs-site/go.mod)"
-          module_sha="$(git ls-remote https://github.com/garthdw/docs-kit "refs/tags/$version^{}" "refs/tags/$version" | head -1 | cut -f1)"
+          # An annotated tag lists its own object first; `^{}` is the commit it tags.
+          module_sha="$(git ls-remote https://github.com/garthdw/docs-kit "refs/tags/$version" "refs/tags/$version^{}" |
+            awk -v tag="refs/tags/$version" '$2 == tag { sha = $1 } $2 == tag "^{}" { commit = $1 } END { print commit ? commit : sha }')"
           if [[ "$workflow_sha" != "$module_sha" ]]; then
             echo "::error file=docs-site/go.mod::docs-kit $version is $module_sha, but the docs workflow uses $workflow_sha: bump both together"
             exit 1
