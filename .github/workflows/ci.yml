@@ -12,8 +12,11 @@ permissions:
 jobs:
   fixture:
     uses: ./.github/workflows/docs.yml
+    # The publish job asks for Pages access even when it's skipped, as here.
     permissions:
       contents: read
       actions: read
+      pages: write
+      id-token: write
     with:
       root: testdata/site
