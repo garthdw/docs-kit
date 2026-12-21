@@ -4,8 +4,9 @@
 #
 #   docs-kit check   lint docs/ with Vale, check the links in docs/, the
 #                    top-level Markdown files and the agent skills, check
-#                    Mermaid diagrams, and build the site into
-#                    target/docs-site. Fails on errors and prints warnings
+#                    Mermaid diagrams, build the site into target/docs-site
+#                    and check its images resolve. Fails on errors and
+#                    prints warnings
 #   docs-kit serve   preview the site, rebuilding on save
 #
 # Needs vale, hugo, go and npx (`brew install vale hugo go node`).
@@ -49,3 +50,5 @@ mkdir -p target/mermaid
 done
 
 hugo build --quiet --source docs-site --destination ../target/docs-site --cleanDestinationDir
+base_url="$(hugo config --source docs-site --format json | python3 -Ic 'import json, sys; print(json.load(sys.stdin)["baseurl"])')"
+python3 -I "$kit/scripts/check_site_images.py" target/docs-site "$base_url"
