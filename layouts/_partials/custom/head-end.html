@@ -89,3 +89,28 @@
       });
   });
 </script>
+{{- /* Shows a diagram as large as the window. It shows a copy, as Hextra draws the one on the page again when the theme changes. */ -}}
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const diagrams = document.querySelectorAll(".docs-kit-diagram");
+    if (!diagrams.length) return;
+    const dialog = document.body.appendChild(document.createElement("dialog"));
+    dialog.className = "docs-kit-enlarged";
+    dialog.setAttribute("aria-label", "Enlarged diagram");
+    const close = document.createElement("button");
+    close.type = "button";
+    close.textContent = "Close";
+    dialog.addEventListener("click", () => dialog.close());
+    diagrams.forEach((diagram) =>
+      diagram.addEventListener("click", (event) => {
+        const drawn = diagram.querySelector(".mermaid > svg");
+        if (!drawn || event.target.closest("a")) return;
+        const copy = drawn.cloneNode(true);
+        // Mermaid caps the width at the diagram's natural one.
+        copy.removeAttribute("style");
+        dialog.replaceChildren(close, copy);
+        dialog.showModal();
+      }),
+    );
+  });
+</script>
