@@ -1,0 +1,12 @@
+{{- /* Hextra's, with a button that shows the diagram as large as the window. The button is outside the `img` role, which would hide it from assistive technology. `head-end.html` makes it work. */ -}}
+<div class="docs-kit-diagram">
+  <div role="img" aria-label="{{ (T "mermaidDiagram") | default "Diagram" }}">
+    <pre class="mermaid hx:mt-6">
+      {{ .Inner | htmlEscape | safeHTML }}
+    </pre>
+  </div>
+  <button type="button" aria-label="Enlarge the diagram" title="Enlarge">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 3h6v6M21 3l-7 7M9 21H3v-6M3 21l7-7" /></svg>
+  </button>
+</div>
+{{- .Page.Store.Set "hasMermaid" true -}}
